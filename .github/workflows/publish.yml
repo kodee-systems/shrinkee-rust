@@ -1,0 +1,39 @@
+name: Publish
+
+# Runs only by hand. Nothing here runs on a push or a tag. Check the version and the changelog first.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type the version you are publishing (it must match the package version)
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    environment: crates-io
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - name: Format
+        run: cargo fmt --check
+      - name: Lint
+        run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - name: The version matches
+        run: test "$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys;print(json.load(sys.stdin)["packages"][0]["version"])')" = "$CONFIRM"
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+      # Trusted publishing: add this repository and workflow on crates.io (the crate's Settings).
+      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+        id: auth
+      - run: cargo publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}

@@ -11,7 +11,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     match client.optimize(File::path("photo.jpg"), options).await {
         Ok(result) => println!("{} bytes", result.data.len()),
         Err(error) if error.status == 402 => {
-            eprintln!("Check the API plan and the card: https://shrinkee.com/dashboard/billing");
+            eprintln!("API billing or a card is needed: https://shrinkee.com/dashboard/billing");
         }
         Err(error) => eprintln!(
             "{} {}: {} (request {:?})",
